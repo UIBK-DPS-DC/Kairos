@@ -64,7 +64,7 @@ Kairos only sees what the tasks report. Tasks must access Onedata through [oneda
 **Zenoh (only for task-level optimization)**
 - With `OPTIMIZATION_LEVEL=task`, Kairos reacts to task-completion interrupts published as JSON (`{"dag_id": ..., "task_id": ..., "task_start": ...}`) on the Zenoh key `airflow_interrupts`.
 - Multicast scouting does not reach other pods, so in Kubernetes Kairos and the publisher connect to a Zenoh router (`deployment/zenoh_router.template`), set with `ZENOH_CONNECT`. Without it, Kairos discovers peers via multicast.
-- With the default `OPTIMIZATION_LEVEL=dag`, no interrupts are needed.
+- With the default `OPTIMIZATION_LEVEL=dag`, Kairos opens no Zenoh session, so neither interrupts nor a router are needed.
 
 ### 2. Configure provider prices
 

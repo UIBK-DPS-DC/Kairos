@@ -72,9 +72,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.exception(f"Failed to print prediction: {err}")
 
     try:
+        optimization_level = os.getenv("OPTIMIZATION_LEVEL", "dag")
         # One subscription for all cycles, so interrupts sent while a cycle
-        # ingests and plans are not lost.
-        interrupt_listener = InterruptListener().start()
+        # ingests and plans are not lost. Only the task level reacts to
+        # interrupts, so the DAG level opens no Zenoh session.
+        interrupt_listener = InterruptListener().start() if optimization_level == "task" else None
         # Measuring all provider pairs takes minutes and slows the workload down, so it
         # is refreshed only every few cycles, or replaced by fixed values.
         network_config = network_config_from_env()
@@ -105,7 +107,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 onedata_manager=provider_managers[list(provider_managers.keys())[0]],
                 db_manager=db_manager,
                 devnull_id=devnull_space_id,
-                optimization_level=os.getenv("OPTIMIZATION_LEVEL", "dag"),
+                optimization_level=optimization_level,
                 prometheus_host=config.prometheus_host,
                 monitor_lookback_minutes=config.lookback_minutes,
                 interrupt_listener=interrupt_listener,
