@@ -2,14 +2,31 @@ from typing import Dict, Tuple
 import math
 import json
 import logging
+import os
 
 from src.data_placement.IPlacement import IPlacement
+from src.network_monitoring.network_config import NETWORK_CONFIG_ENV
 from src.rest_api.storage_interface import StorageInterface
 import hashlib
 import numpy as np
 
 
 logger = logging.getLogger(__name__)
+
+# Transfer latencies between Cloud, uibk and Cloud-SK, used unless the network config has its own.
+DEFAULT_PROVIDER_IDS = ["Cloud", "uibk", "Cloud-SK"]
+DEFAULT_L = [[0.0, 21875.62502966663, 20210.39367066669], [16713.31890133327, 0.0, 21727.101789999928], [16786.743021333376, 16777.690489666536, 0.0]]
+
+
+def read_latency_matrix() -> Tuple[list[str], list[list[float]]]:
+    """(provider names, L) from the ``popularity_baseline`` entry of KAIROS_NETWORK_CONFIG, else the defaults."""
+    path = os.getenv(NETWORK_CONFIG_ENV, "").strip()
+    if path:
+        with open(path, encoding="utf-8") as fh:
+            entry = json.load(fh).get("popularity_baseline")
+        if entry:
+            return list(entry["provider_ids"]), [[float(value) for value in row] for row in entry["L"]]
+    return list(DEFAULT_PROVIDER_IDS), [list(row) for row in DEFAULT_L]
 
 
 class Popularity_Baseline(IPlacement):
@@ -33,7 +50,7 @@ class Popularity_Baseline(IPlacement):
         # )
         self.latency_map = None
         # Fixed order: the rows and columns of self.L follow it.
-        self.provider_ids = ["Cloud", "uibk", "Cloud-SK"]
+        self.provider_ids, self.L = read_latency_matrix()
         missing_providers = set(self.provider_ids) - set(self.provider_managers)
         if missing_providers:
             raise ValueError(f"No manager for providers: {sorted(missing_providers)}")
@@ -41,8 +58,7 @@ class Popularity_Baseline(IPlacement):
             provider.name or provider.provider_id: provider.provider_id
             for provider in self.zone_manager.list_providers()
         }
-        # self.L = self._build_shortest_path_matrix() # change for hardcoded matrix because it takes quite long
-        self.L = [[0.0, 21875.62502966663, 20210.39367066669], [16713.31890133327, 0.0, 21727.101789999928], [16786.743021333376, 16777.690489666536, 0.0]]
+        # self.L = self._build_shortest_path_matrix() # fixed values instead, because measuring takes quite long
         logger.info(
             "Popularity baseline shortest-path matrix (copy into code):\n"
             "provider_ids = %s\n"

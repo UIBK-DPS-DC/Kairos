@@ -25,6 +25,29 @@ def test_baseline_only_places_on_the_three_matrix_providers():
 
 
 @pytest.mark.unit
+def test_baseline_takes_providers_and_matrix_from_the_network_config(tmp_path, monkeypatch):
+    config = tmp_path / "network_conf.json"
+    config.write_text(
+        '{"upload_rtt_ms": {}, "popularity_baseline": {"provider_ids": ["uibk", "New1", "New2"],'
+        ' "L": [[0, 10, 20], [11, 0, 30], [21, 31, 0]]}}'
+    )
+    monkeypatch.setenv("KAIROS_NETWORK_CONFIG", str(config))
+    strategy = _baseline(["Cloud", "uibk", "New1", "New2"])
+
+    assert strategy.provider_ids == ["uibk", "New1", "New2"]
+    assert strategy.L[1] == [11.0, 0.0, 30.0]
+
+
+@pytest.mark.unit
+def test_baseline_keeps_its_matrix_when_the_network_config_has_none(tmp_path, monkeypatch):
+    config = tmp_path / "network_conf.json"
+    config.write_text('{"upload_rtt_ms": {}}')
+    monkeypatch.setenv("KAIROS_NETWORK_CONFIG", str(config))
+
+    assert _baseline(["Cloud", "uibk", "Cloud-SK"]).provider_ids == ["Cloud", "uibk", "Cloud-SK"]
+
+
+@pytest.mark.unit
 def test_baseline_requires_a_manager_for_every_matrix_provider():
     with pytest.raises(ValueError, match="Cloud-SK"):
         _baseline(["Cloud", "uibk"])

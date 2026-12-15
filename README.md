@@ -157,6 +157,10 @@ On startup Kairos logs that the configuration, the SQLite database and the Oneda
 | `KAIROS_REPLICATION_BANDWIDTH` | no | `20000000` | Bytes/s assumed for the data part of a replication |
 | `KAIROS_NETWORK_CONFIG` | no | | JSON file with fixed provider latencies and replication overhead/bandwidth (e.g. `src/network_monitoring/network_conf.json`). When set, Kairos does not probe the network |
 | `KAIROS_REPLICA_PROTECTION_SECONDS` | no | `300` | How long a replica Kairos created is kept from eviction after its task's predicted start |
+| `KAIROS_HORIZON_COST_BUDGET` | no | unlimited | Budget in $ per planning horizon (60 s) for new replicas; a replica costs size in GB × static price × horizon in hours |
+| `KAIROS_EVICTIONS_PER_HORIZON` | no | `1` | Least popular replicas evicted per horizon to expand the budget, `0` = no budget expansion |
+| `KAIROS_FALLBACK_ONLY` | no | `false` | `true` = predict with the pretrained fallback model only, never the task's own models |
+| `EXCLUDED_PROVIDERS` | no | | Comma-separated provider names on which nothing is placed |
 
 Command-line options (`python -m src --help`): `--prometheus-host`, `--db-path` (overrides `DATABASE_URL`), `--lookback`, `--no-duration`, `--max-predictions`, `--log-level`.
 

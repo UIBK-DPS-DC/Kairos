@@ -371,14 +371,21 @@ def run_placement_strategy(
         logger.exception("Failed to build Kairos DAGs: %s", e)
         return
 
+    # Budget in $ per planning horizon (empty = unlimited) and evictions for budget expansion.
+    horizon_cost_budget = float(os.getenv("KAIROS_HORIZON_COST_BUDGET", "").strip() or "inf")
+    evictions_per_horizon = int(os.getenv("KAIROS_EVICTIONS_PER_HORIZON", "1"))
+    logger.info(
+        "Budget per horizon: %s $, evictions for budget expansion: %d", horizon_cost_budget, evictions_per_horizon
+    )
+
     def apply_placement(dag):
         logger.info("Applying Kairos placement strategy for DAG: %s", dag.dag_id)
         try:
             strategy.apply_placement(
                 workflow_dag=dag,
-                horizon_cost_budget=float("inf"),
+                horizon_cost_budget=horizon_cost_budget,
                 horizon_time_seconds=horizon_time_seconds,
-                number_of_least_popular_to_evict=1,
+                number_of_least_popular_to_evict=evictions_per_horizon,
                 optimization_level=optimization_level
             )
             logger.info("Successfully applied Kairos placement for DAG: %s", dag.dag_id)
