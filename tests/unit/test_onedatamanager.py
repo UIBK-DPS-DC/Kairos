@@ -611,6 +611,28 @@ def test_resolve_provider_id_matches_domain_and_alias(monkeypatch, manager):
 
 
 @pytest.mark.unit
+def test_resolve_provider_id_matches_name_not_in_domain(monkeypatch, manager):
+    providers = [
+        type(
+            "P",
+            (),
+            {
+                "provider_id": "pid-b",
+                "name": "uibk-2",
+                "domain": "spice2.dps.uibk.ac.at",
+                "provider_url": "https://spice2.dps.uibk.ac.at",
+            },
+        )(),
+    ]
+    monkeypatch.setattr(manager, "list_providers", lambda: providers)
+
+    assert manager.resolve_provider_id("uibk-2") == "pid-b"
+    assert manager.resolve_provider_id("spice2") == "pid-b"
+    with pytest.raises(ValueError):
+        manager.resolve_provider_id("uibk-3")
+
+
+@pytest.mark.unit
 def test_resolve_provider_id_raises_on_unknown_provider(monkeypatch, manager):
     providers = [
         type(

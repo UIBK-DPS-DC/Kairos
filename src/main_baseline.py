@@ -1,4 +1,3 @@
-import sys
 import time
 from typing import Sequence
 
@@ -47,16 +46,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.exception(f"Failed to build baseline strategy: {err}")
         return 1
 
-    try:
-        while True:
+    # A failed placement skips one cycle instead of ending the worker, as the
+    # Kairos worker does, so a short Onedata outage affects both strategies alike.
+    while True:
+        try:
             baseline_strategy.apply_placement()
-            time.sleep(60)  # Wait for 60 seconds before the next placement
-    except Exception as e:
-        logger.exception(f"Placement strategy failed: {e}")
-        sys.exit(1)
-
-
-    sys.exit(0)
+        except Exception as e:
+            logger.exception(f"Placement strategy failed: {e}")
+        time.sleep(60)  # Wait for 60 seconds before the next placement
 
 
 if __name__ == "__main__":

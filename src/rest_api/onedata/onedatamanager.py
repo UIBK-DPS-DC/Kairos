@@ -253,7 +253,8 @@ class OnedataDataManager(StorageInterface):
         --------------
         1. Exact provider ID match.
         2. Domain / FQDN match (case-insensitive, ignoring trailing slashes).
-        3. Short domain alias match (first label before the first dot).
+        3. Provider name match (case-insensitive), e.g. "uibk-2" for "spice2.example.org".
+        4. Short domain alias match (first label before the first dot).
 
         Raises
         ------
@@ -278,7 +279,12 @@ class OnedataDataManager(StorageInterface):
             if p.domain.lower() == needle:
                 return p.provider_id
 
-        # 3. Short alias match from domain prefix, e.g. "site-a" for
+        # 3. Provider name, which need not appear in the domain
+        for p in providers:
+            if (getattr(p, "name", "") or "").lower() == needle:
+                return p.provider_id
+
+        # 4. Short alias match from domain prefix, e.g. "site-a" for
         # "site-a.provider.example.org".
         for p in providers:
             domain = p.domain.lower()
